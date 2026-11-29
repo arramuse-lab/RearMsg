@@ -11,6 +11,7 @@ const {
   compareCacheVersion,
   escapeHtml,
   safeUrl,
+  safeAssetUrl,
   formatBytes
 } = require("../js/db-cache.js");
 const { VehicleDetectorEngine } = require("../js/detector.js");
@@ -20,7 +21,7 @@ const realDb = JSON.parse(
   fs.readFileSync(path.join(__dirname, "..", "vehicle-db-cache.json"), "utf8")
 );
 
-test("escapeHtml & safeUrl block XSS and non-HTTP schemes", () => {
+test("escapeHtml, safeUrl & safeAssetUrl block XSS and path traversal", () => {
   assert.equal(escapeHtml('<img src=x onerror="alert(1)">'), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
   assert.equal(escapeHtml("O'Reilly & Co"), "O&#39;Reilly &amp; Co");
   assert.equal(safeUrl("javascript:alert(1)"), null);
@@ -28,14 +29,24 @@ test("escapeHtml & safeUrl block XSS and non-HTTP schemes", () => {
   assert.equal(safeUrl("not a url"), null);
   assert.equal(safeUrl("https://www.toyota.astra.co.id/"), "https://www.toyota.astra.co.id/");
   assert.equal(safeUrl("http://example.com/path?a=1"), "http://example.com/path?a=1");
+
+  assert.equal(safeAssetUrl("./assets/vehicles/mpv.jpg"), "./assets/vehicles/mpv.jpg");
+  assert.equal(safeAssetUrl("./assets/../etc/passwd.jpg"), null);
+  assert.equal(safeAssetUrl("javascript:alert(1)"), null);
+  assert.equal(safeAssetUrl("data:image/svg+xml,<svg/>"), null);
 });
 
-test("normalizeCache recomputes accurate stats from real vehicle-db-cache.json", () => {
+test("normalizeCache preserves vehicle photos, categoryMeta and accurate stats from Gemini DB", () => {
   const norm = normalizeCache(realDb);
+  assert.equal(norm.cacheVersion, "1.1.0");
+  assert.equal(norm.source, "https://share.gemini.google/07p3en9uk1pg");
   assert.equal(norm.stats.totalModels, 82);
   assert.equal(norm.stats.totalSegments, 28);
   assert.equal(norm.stats.totalBrands, 17);
+  assert.equal(norm.stats.totalPhotos, 8);
+  assert.equal(norm.categoryMeta.length, 6);
   assert.equal(Object.keys(norm.indexes.byPhotoKey).length, 8);
+  assert.ok(norm.vehicles.every((v) => typeof v.photo === "string" && v.photo.startsWith("./assets/vehicles/")));
 });
 
 test("normalizeCache handles minimal imported JSON without stats/indexes and strips unsafe URLs", () => {

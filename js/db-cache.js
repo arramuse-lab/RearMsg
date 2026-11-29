@@ -37,6 +37,28 @@
     }
   }
 
+  /** Mengizinkan path aset lokal aman (./assets/... atau assets/...) atau URL http(s). */
+  function safeAssetUrl(value) {
+    if (typeof value !== "string") return null;
+    const s = value.trim();
+    if (!s) return null;
+    if (/^(\.\/)?assets\/[A-Za-z0-9/_\-.]+\.(jpg|jpeg|png|webp|svg)$/i.test(s) && !s.includes("..")) {
+      return s;
+    }
+    return safeUrl(s);
+  }
+
+  const DEFAULT_PHOTOS = {
+    SCOOTER: "./assets/vehicles/scooter.jpg",
+    SPORT_CUB: "./assets/vehicles/sport-cub.jpg",
+    MPV: "./assets/vehicles/mpv.jpg",
+    SUV: "./assets/vehicles/suv.jpg",
+    SEDAN: "./assets/vehicles/sedan.jpg",
+    BUS: "./assets/vehicles/bus.jpg",
+    PICKUP: "./assets/vehicles/pickup.jpg",
+    TRUCK: "./assets/vehicles/truck.jpg"
+  };
+
   // -----------------------------------------------------------------------
   // Normalisasi / validasi data cache
   // -----------------------------------------------------------------------
@@ -67,6 +89,14 @@
       throw new Error("Format file cache JSON tidak valid (wajib memiliki array 'vehicles' dan 'segments').");
     }
 
+    const photos = { ...DEFAULT_PHOTOS };
+    if (parsed.photos && typeof parsed.photos === "object") {
+      for (const [k, v] of Object.entries(parsed.photos)) {
+        const clean = safeAssetUrl(v);
+        if (clean) photos[k] = clean;
+      }
+    }
+
     const seenIds = new Set();
     const vehicles = [];
     parsed.vehicles.forEach((raw, i) => {
@@ -78,6 +108,7 @@
       while (seenIds.has(id)) id = id + "-dup";
       seenIds.add(id);
       const engineNum = Number(raw.engine);
+      const photoKey = str(raw.photoKey) || null;
       vehicles.push({
         id,
         jenis: str(raw.jenis, "Tidak diketahui"),
@@ -93,7 +124,8 @@
         seats: Number.isFinite(Number(raw.seats)) ? Number(raw.seats) : null,
         roda: str(raw.roda),
         sim: str(raw.sim),
-        photoKey: str(raw.photoKey) || null,
+        photoKey,
+        photo: safeAssetUrl(raw.photo) || (photoKey && photos[photoKey]) || null,
         physicalNote: str(raw.physicalNote),
         url: safeUrl(raw.url)
       });
@@ -105,18 +137,37 @@
 
     const segments = parsed.segments
       .filter((s) => s && typeof s === "object")
-      .map((s) => ({
-        code: str(s.code),
-        jenis: str(s.jenis),
-        njkb: str(s.njkb),
-        tipe: str(s.tipe),
-        roda: str(s.roda),
-        sim: str(s.sim),
-        photoKey: str(s.photoKey) || null,
-        desc: str(s.desc),
-        examples: str(s.examples),
-        url: safeUrl(s.url)
-      }));
+      .map((s) => {
+        const photoKey = str(s.photoKey) || null;
+        return {
+          code: str(s.code),
+          jenis: str(s.jenis),
+          njkb: str(s.njkb),
+          tipe: str(s.tipe),
+          roda: str(s.roda),
+          sim: str(s.sim),
+          photoKey,
+          photo: safeAssetUrl(s.photo) || (photoKey && photos[photoKey]) || null,
+          desc: str(s.desc),
+          examples: str(s.examples),
+          url: safeUrl(s.url)
+        };
+      });
+
+    const categoryMeta = Array.isArray(parsed.categoryMeta)
+      ? parsed.categoryMeta
+          .filter((c) => c && typeof c === "object")
+          .map((c) => {
+            const pk = str(c.photoKey) || null;
+            return {
+              key: str(c.key, "ALL"),
+              label: str(c.label),
+              sub: str(c.sub),
+              photoKey: pk,
+              photo: safeAssetUrl(c.photo) || (pk && photos[pk]) || null
+            };
+          })
+      : [];
 
     const brands = new Set(vehicles.map((v) => v.brand));
     const prevStats = parsed.stats && typeof parsed.stats === "object" ? parsed.stats : {};
@@ -125,14 +176,18 @@
     return {
       cacheVersion: str(parsed.cacheVersion, "0.0.0") || "0.0.0",
       source: str(parsed.source),
+      sourceTitle: str(parsed.sourceTitle),
       generatedAt: str(parsed.generatedAt),
       stats: {
         totalBrands: brands.size,
         totalSegments: segments.length,
         totalModels: vehicles.length,
+        totalPhotos: Object.keys(photos).length,
         originalHtmlBytes: Number.isFinite(origBytes) && origBytes > 0 ? origBytes : null
       },
+      photos,
       photoLabels: parsed.photoLabels && typeof parsed.photoLabels === "object" ? { ...parsed.photoLabels } : {},
+      categoryMeta,
       detectorMap: parsed.detectorMap && typeof parsed.detectorMap === "object" ? parsed.detectorMap : {},
       segments,
       vehicles,
@@ -337,8 +392,7 @@
       const ranked = rangeKeys.map((k) => {
         const [min, max] = ranges[k];
         const center = (min + max) / 2;
-        const half = Math.max(0.01, (max - min) / 2);
-        return { key: k, inside: aspect >= min && aspect <= max, dist: Math.abs(aspect - center) / half };
+        return { key: k, inside: aspect >= min && aspect <= max, dist: Math.abs(aspect - center) };
       }).sort((a, b) => (Number(b.inside) - Number(a.inside)) || (a.dist - b.dist));
 
       const inside = ranked.filter((r) => r.inside);
@@ -377,6 +431,7 @@
       }
 
       const photoKey = inferred.certainty === "rendah" ? null : inferred.keys[0] || null;
+      const previewKey = photoKey || inferred.keys[0] || (matches[0] && matches[0].photoKey) || null;
       const segment = photoKey ? this.data.segments.find((s) => s.photoKey === photoKey) || null : null;
       const labels = this.data.photoLabels || {};
       const photoLabel = photoKey
@@ -389,6 +444,7 @@
       return {
         segment,
         photoKey,
+        photo: this.getPhotoFor(previewKey),
         photoLabel,
         candidateKeys: inferred.keys,
         certainty: inferred.certainty,
@@ -399,13 +455,25 @@
       };
     }
 
+    getPhotoFor(itemOrKey) {
+      if (!itemOrKey) return null;
+      if (typeof itemOrKey === "object") {
+        if (itemOrKey.photo) return itemOrKey.photo;
+        itemOrKey = itemOrKey.photoKey;
+      }
+      if (!itemOrKey) return null;
+      const photos = (this.data && this.data.photos) || DEFAULT_PHOTOS;
+      return photos[itemOrKey] || DEFAULT_PHOTOS[itemOrKey] || null;
+    }
+
     // ---------- Pencarian (browser database) ----------
     searchVehicles(query, filters) {
       if (!this.data) return [];
       const f = filters || {};
       const tokens = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
       return this.data.vehicles.filter((v) => {
-        if (f.jenis && v.jenis !== f.jenis) return false;
+        if (f.jenis && f.jenis !== "ALL" && v.jenis !== f.jenis) return false;
+        if (f.brand && v.brand !== f.brand) return false;
         if (f.photoKey && v.photoKey !== f.photoKey) return false;
         if (tokens.length === 0) return true;
         const hay = [v.brand, v.model, v.variant, v.tipe, v.njkb, v.fuel, v.trans, v.id, v.physicalNote].join(" ").toLowerCase();
@@ -422,7 +490,7 @@
     return Math.max(0.01, Number((now() - t0).toFixed(2)));
   }
 
-  const api = { VehicleDbCacheManager, normalizeCache, compareCacheVersion, escapeHtml, safeUrl, formatBytes };
+  const api = { VehicleDbCacheManager, normalizeCache, compareCacheVersion, escapeHtml, safeUrl, safeAssetUrl, formatBytes };
   if (typeof module === "object" && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(typeof window !== "undefined" ? window : globalThis);

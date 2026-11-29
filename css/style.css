@@ -513,3 +513,476 @@ input[type="range"] { width: 100%; accent-color: var(--cyan); }
   .bottom-grid { grid-template-columns: 1fr; }
   .stats-strip { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* =========================================================================
+   Visualisasi Foto Kendaraan (Hasil Utama, Kandidat DB, Katalog, & Modal)
+   ========================================================================= */
+
+.res-photo-wrap {
+  position: relative;
+  width: 96px;
+  height: 70px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid #334155;
+  background: #0b1220;
+  flex-shrink: 0;
+}
+
+.res-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.res-photo-tag {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(8, 12, 20, 0.84);
+  color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.res-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.res-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Thumbnail pada daftar kecocokan DB di panel kanan */
+.db-item {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.db-item:hover {
+  border-color: var(--cyan);
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.db-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.db-thumb {
+  width: 72px;
+  height: 54px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: #0b1220;
+  border: 1px solid #263449;
+  flex-shrink: 0;
+  display: block;
+}
+
+.db-item-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.db-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Strip 6 kategori visual dengan foto kendaraan */
+.cat-photo-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cat-card {
+  appearance: none;
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  overflow: hidden;
+  cursor: pointer;
+  color: var(--text);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.cat-card:hover {
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+}
+
+.cat-card.active {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+  background: rgba(2, 132, 199, 0.14);
+}
+
+.cat-card-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0b1220;
+  overflow: hidden;
+}
+
+.cat-card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cat-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.84);
+  color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.cat-card-meta {
+  padding: 7px 8px;
+}
+
+.cat-card-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cat-card-sub {
+  font-size: 0.67rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* Filter cepat merek */
+.brand-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.brand-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.brand-chip:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+}
+
+.brand-chip.active {
+  background: #0284c7;
+  border-color: #0ea5e9;
+  color: #fff;
+}
+
+.brand-chip span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+/* Grid kartu foto kendaraan (Katalog Visual) */
+.db-browser-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-height: 620px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.db-browser-grid.list-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.veh-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.veh-card:hover {
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+}
+
+.veh-card-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0b1220;
+  overflow: hidden;
+}
+
+.veh-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.veh-card-badges {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.veh-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.82);
+  color: var(--text);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.veh-badge.pk {
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.veh-card-body {
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.veh-card-brand {
+  font-size: 0.70rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+}
+
+.veh-card-title {
+  font-size: 0.90rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.veh-card-variant {
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+
+.veh-card-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.spec-pill {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(8, 12, 20, 0.72);
+  border: 1px solid #263449;
+  color: var(--text);
+}
+
+.spec-pill.fuel-ev {
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #86efac;
+}
+
+.spec-pill.fuel-hybrid {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+}
+
+.veh-card-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: auto;
+  padding-top: 3px;
+}
+
+/* Modal detail foto kendaraan */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 18, 0.80);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 640px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-head,
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-head h2 {
+  font-size: 1.06rem;
+  font-weight: 800;
+}
+
+.modal-photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0b1220;
+}
+
+.modal-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.modal-photo-caption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(8, 12, 20, 0.84);
+  color: var(--text);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.modal-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.modal-spec-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+.modal-spec-label {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.modal-spec-val {
+  font-family: var(--font-mono);
+  font-size: 0.80rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.modal-note {
+  font-size: 0.83rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+@media (max-width: 1120px) {
+  .db-browser-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cat-photo-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .db-browser-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-photo-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 460px) {
+  .db-browser-grid { grid-template-columns: 1fr; }
+}

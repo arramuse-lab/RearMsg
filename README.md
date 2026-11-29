@@ -16,7 +16,7 @@ RearMsg detects vehicles directly in your browser from photos, videos, and live 
 | Vehicle detection | COCO-SSD via TensorFlow.js detects cars, motorcycles, buses, and trucks (loaded asynchronously so the UI stays instant). Automatically falls back to multi-gate local computer vision heuristics when offline. |
 | Proximity alerts (RearMsg) | Configurable **BAHAYA** (danger) and **WASPADA** (warning) distance thresholds with hysteresis to prevent flickering, visual canvas badges, plus optional Web Audio beep and mobile vibration cues. |
 | Detection results & snapshot | Displays bounding boxes with edge-clamped labels, vehicle categories, confidence scores, dominant color, EMA-smoothed distance, candidate models, and a one-click **Simpan Snapshot PNG** export. |
-| Indonesian vehicle cache & browser | Fetches `vehicle-db-cache.json` (82 vehicle types, 28 segments, 17 brands) with stale-while-revalidate IndexedDB/`localStorage` caching, XSS-safe rendering, searchable database browser, and JSON import/export. |
+| Indonesian vehicle cache & visual photo catalog | Fetches `vehicle-db-cache.json` (82 models, 28 segments, 17 brands, and 8 studio vehicle photos from the Indonesian Visual Vehicle Database) with stale-while-revalidate IndexedDB/`localStorage` caching, visual category photo cards, brand quick-filter chips, 4:3 photo grid cards, click-to-open photo detail modal, and JSON import/export. |
 | Detection history | Logs detections with session stats (total, nearest distance, danger count, category summary) and exports injection-safe UTF-8 CSV reports. |
 
 ### Run locally
@@ -30,7 +30,7 @@ python3 -m http.server 8000
 1. Open `http://localhost:8000` in your browser.
 2. Choose **Gambar Contoh** (Sample Images), **Unggah Foto/Video** (Upload Photo/Video), or **Kamera Live** (Live Camera).
 3. To use the camera, select **Start Kamera Live** and grant camera access. Use `localhost` or HTTPS for live camera access.
-4. Adjust confidence, FOV calibration, and proximity alert thresholds on the right panel, or browse the full database and detection history below.
+4. Adjust confidence, FOV calibration, and proximity alert thresholds on the right panel, or browse the visual photo catalog and detection history below.
 
 ### Run tests
 
@@ -51,15 +51,16 @@ node --test tests/unit.test.js
 
 | File | Contents |
 | --- | --- |
-| `index.html` | Lightweight app shell and semantic layout. |
-| `css/style.css` | Theme, responsive layout, proximity banner, DB browser, and history styles. |
-| `js/db-cache.js` | Fetch + IndexedDB/`localStorage` stale-while-revalidate cache, data normalization, XSS sanitization, subtype matching, and search. |
+| `index.html` | Lightweight app shell, semantic layout, visual photo catalog, and vehicle detail modal. |
+| `css/style.css` | Theme, responsive layout, proximity banner, visual photo cards, modal, and history styles. |
+| `js/db-cache.js` | Fetch + IndexedDB/`localStorage` stale-while-revalidate cache, photo lookup, data normalization, XSS sanitization, subtype matching, and search. |
 | `js/detector.js` | Hybrid COCO-SSD + local CV detector, EMA distance smoothing, and dominant color sampling. |
 | `js/features.js` | RearMsg proximity alert zones with hysteresis/cues and detection history with CSV export. |
-| `js/app.js` | UI controller, smooth decoupled video/camera canvas loop, snapshot export, and event handlers. |
-| `vehicle-db-cache.json` | Indonesian vehicle database cache (82 models, 28 segments, 17 brands). |
+| `js/app.js` | UI controller, smooth decoupled video/camera canvas loop, photo catalog/modal rendering, snapshot export, and event handlers. |
+| `vehicle-db-cache.json` | Indonesian vehicle database cache v1.1.0 (82 models, 28 segments, 17 brands, photo paths & category metadata). |
+| `assets/vehicles/` | Optimized studio vehicle photos (`mpv.jpg`, `suv.jpg`, `sedan.jpg`, `scooter.jpg`, `sport-cub.jpg`, `bus.jpg`, `pickup.jpg`, `truck.jpg`). |
 | `assets/samples/` | Extracted sample JPEG images (`car.jpg`, `motor-front.jpg`, `motor-rear.jpg`). |
-| `tests/unit.test.js` | Unit tests covering cache, sanitization, detector, proximity alerts, and history/CSV. |
+| `tests/unit.test.js` | Unit tests covering cache, photo asset validation, sanitization, detector, proximity alerts, and history/CSV. |
 
 ### Interpreting results
 
@@ -79,7 +80,7 @@ RearMsg adalah aplikasi web untuk mendeteksi kendaraan dari foto, video, dan kam
 | Deteksi kendaraan | COCO-SSD melalui TensorFlow.js mendukung kelas mobil, motor, bus, dan truk (dimuat di latar belakang agar antarmuka langsung siap). Otomatis beralih ke computer vision lokal saat offline. |
 | Peringatan jarak (RearMsg) | Ambang batas **BAHAYA** dan **WASPADA** yang bisa diatur dengan histeresis anti-kedip, lencana peringatan di canvas, serta opsi bunyi (Web Audio) dan getar HP. |
 | Hasil deteksi & snapshot | Menampilkan kotak deteksi dengan label aman di tepi canvas, kategori, skor kepercayaan, warna dominan, jarak ter-halus (EMA), kandidat model, serta tombol **Simpan Snapshot PNG**. |
-| Cache & browser database Indonesia | Memuat `vehicle-db-cache.json` (82 tipe kendaraan, 28 segmen fisik, 17 merek) dengan cache IndexedDB/`localStorage` (*stale-while-revalidate*), sanitasi XSS, pencarian & filter database, serta impor/ekspor JSON. |
+| Cache & katalog foto database Indonesia | Memuat `vehicle-db-cache.json` (82 tipe kendaraan, 28 segmen fisik, 17 merek, dan 8 foto studio dari Database Visual Kendaraan Bermotor Indonesia) dengan cache IndexedDB/`localStorage` (*stale-while-revalidate*), kartu kategori berfoto, chip merek cepat, grid kartu foto 4:3, modal detail foto & spesifikasi, serta impor/ekspor JSON. |
 | Riwayat deteksi | Mencatat riwayat deteksi beserta statistik sesi (total, jarak terdekat, jumlah bahaya, ringkasan kategori) dan ekspor laporan CSV UTF-8 aman. |
 
 ### Menjalankan secara lokal
@@ -93,7 +94,7 @@ python3 -m http.server 8000
 1. Buka `http://localhost:8000` di browser.
 2. Pilih **Gambar Contoh**, **Unggah Foto/Video**, atau **Kamera Live**.
 3. Untuk kamera live, tekan **Start Kamera Live** dan beri izin kamera. Gunakan `localhost` atau HTTPS agar browser dapat mengakses kamera.
-4. Atur ambang kepercayaan, kalibrasi jarak (FOV), dan batas peringatan jarak di panel kanan, atau jelajahi seluruh database dan riwayat deteksi di bagian bawah.
+4. Atur ambang kepercayaan, kalibrasi jarak (FOV), dan batas peringatan jarak di panel kanan, atau jelajahi katalog foto database dan riwayat deteksi di bagian bawah.
 
 ### Menjalankan pengujian
 
@@ -114,15 +115,16 @@ node --test tests/unit.test.js
 
 | Berkas | Isi |
 | --- | --- |
-| `index.html` | Kerangka antarmuka ringan dan struktur semantik. |
-| `css/style.css` | Gaya tema, tata letak responsif, banner jarak, browser DB, dan riwayat. |
-| `js/db-cache.js` | Cache fetch + IndexedDB/`localStorage`, normalisasi data, sanitasi XSS, pencocokan sub-tipe, dan pencarian. |
+| `index.html` | Kerangka antarmuka ringan, katalog visual foto kendaraan, dan modal detail. |
+| `css/style.css` | Gaya tema, tata letak responsif, banner jarak, kartu foto visual, modal, dan riwayat. |
+| `js/db-cache.js` | Cache fetch + IndexedDB/`localStorage`, lookup foto, normalisasi data, sanitasi XSS, pencocokan sub-tipe, dan pencarian. |
 | `js/detector.js` | Mesin deteksi hibrida COCO-SSD + CV lokal, smoothing jarak EMA, dan sampling warna dominan. |
 | `js/features.js` | Peringatan jarak RearMsg (zona, histeresis, bunyi/getar) dan riwayat deteksi + ekspor CSV. |
-| `js/app.js` | Kontroler UI, loop render/deteksi video & kamera terpisah, snapshot PNG, dan event handler. |
-| `vehicle-db-cache.json` | Cache database kendaraan Indonesia (82 model, 28 segmen, 17 merek). |
+| `js/app.js` | Kontroler UI, loop render/deteksi video & kamera terpisah, katalog/modal foto, snapshot PNG, dan event handler. |
+| `vehicle-db-cache.json` | Cache database kendaraan Indonesia v1.1.0 (82 model, 28 segmen, 17 merek, peta foto & kategori visual). |
+| `assets/vehicles/` | Foto studio kendaraan teroptimasi (`mpv.jpg`, `suv.jpg`, `sedan.jpg`, `scooter.jpg`, `sport-cub.jpg`, `bus.jpg`, `pickup.jpg`, `truck.jpg`). |
 | `assets/samples/` | Gambar contoh JPEG terpisah (`car.jpg`, `motor-front.jpg`, `motor-rear.jpg`). |
-| `tests/unit.test.js` | Pengujian unit untuk cache, sanitasi, detektor, peringatan jarak, dan riwayat/CSV. |
+| `tests/unit.test.js` | Pengujian unit untuk cache, validasi aset foto, sanitasi, detektor, peringatan jarak, dan riwayat/CSV. |
 
 ### Membaca hasil
 

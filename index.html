@@ -128,9 +128,15 @@
 
         <div class="primary-result empty" id="primaryResultBox">
           <div class="res-top">
-            <div class="color-chip" id="resColorChip"></div>
-            <div>
-              <div class="res-main-label" id="resMainLabel">TIDAK ADA KENDARAAN</div>
+            <div class="res-photo-wrap" id="resVehiclePhotoWrap" hidden>
+              <img id="resVehiclePhoto" alt="Referensi bentuk bodi kendaraan" />
+              <span class="res-photo-tag" id="resPhotoTag"></span>
+            </div>
+            <div class="res-info">
+              <div class="res-title-row">
+                <div class="color-chip" id="resColorChip"></div>
+                <div class="res-main-label" id="resMainLabel">TIDAK ADA KENDARAAN</div>
+              </div>
               <div class="res-sub-label" id="resSubLabel">Menunggu input gambar, video, atau kamera.</div>
             </div>
           </div>
@@ -138,7 +144,7 @@
 
         <div class="db-match-box">
           <div class="card-head">
-            <span class="metric-label">Kecocokan Database Kendaraan Indonesia</span>
+            <span class="metric-label">Kecocokan Database &amp; Foto Kendaraan</span>
             <span class="res-sub-label" id="dbMatchMeta">0 kandidat</span>
           </div>
           <div class="db-match-list" id="dbMatchList">
@@ -194,7 +200,7 @@
 
         <div class="cache-bar">
           <div>
-            <strong>Cache Database</strong>
+            <strong>Cache Database Visual</strong>
             <div class="res-sub-label" id="cacheInfoDetail">Memuat database...</div>
           </div>
           <div class="controls-bar">
@@ -206,63 +212,102 @@
       </section>
     </div>
 
-    <div class="bottom-grid">
-      <!-- BROWSER DATABASE -->
-      <section class="card">
-        <div class="card-head">
-          <span class="card-title">Jelajahi Database Kendaraan</span>
+    <!-- KATALOG VISUAL & FOTO DATABASE KENDARAAN INDONESIA -->
+    <section class="card" id="catalogSection">
+      <div class="card-head">
+        <div>
+          <span class="card-title">Database Visual &amp; Foto Kendaraan Bermotor Indonesia</span>
+          <div class="res-sub-label">Sumber: Database Visual Kendaraan Bermotor Indonesia (UU No. 22/2009, NJKB, GAIKINDO &amp; AISI) • Klik kartu untuk detail foto &amp; spesifikasi.</div>
+        </div>
+        <div class="controls-bar">
           <span class="res-sub-label" id="dbBrowserMeta">0 tipe</span>
+          <div class="tabs" role="group" aria-label="Mode tampilan katalog">
+            <button type="button" class="btn tab active" id="btnViewGrid">Grid Foto</button>
+            <button type="button" class="btn tab" id="btnViewList">Daftar</button>
+          </div>
         </div>
-        <div class="field-row">
-          <input type="search" class="input" id="dbSearchInput" placeholder="Cari merek, model, varian, tipe... (mis. toyota hybrid)" aria-label="Cari database kendaraan" />
-          <select class="select" id="dbJenisSelect" aria-label="Filter jenis kendaraan">
-            <option value="">Semua jenis</option>
-          </select>
-          <select class="select" id="dbPhotoKeySelect" aria-label="Filter bentuk bodi">
-            <option value="">Semua bentuk bodi</option>
-          </select>
-        </div>
-        <div class="db-browser-list" id="dbBrowserList">
-          <div class="empty-text">Memuat database...</div>
-        </div>
-      </section>
+      </div>
 
-      <!-- RIWAYAT DETEKSI -->
-      <section class="card">
-        <div class="card-head">
-          <span class="card-title">Riwayat Deteksi</span>
-          <div class="controls-bar">
-            <button type="button" class="btn" id="btnExportCsv" disabled>Ekspor CSV</button>
-            <button type="button" class="btn danger" id="btnClearHistory" disabled>Hapus</button>
-          </div>
+      <!-- Strip Kategori dengan Foto Siluet -->
+      <div class="cat-photo-strip" id="dbCategoryStrip" aria-label="Filter kategori kendaraan"></div>
+
+      <!-- Strip Filter Cepat Merek -->
+      <div class="brand-chip-bar" id="dbBrandStrip" aria-label="Filter merek kendaraan"></div>
+
+      <div class="field-row">
+        <input type="search" class="input" id="dbSearchInput" placeholder="Cari merek, model, varian, tipe... (mis. toyota hybrid, vario, fortuner)" aria-label="Cari database kendaraan" />
+        <select class="select" id="dbJenisSelect" aria-label="Filter jenis kendaraan">
+          <option value="">Semua jenis</option>
+        </select>
+        <select class="select" id="dbPhotoKeySelect" aria-label="Filter bentuk bodi">
+          <option value="">Semua bentuk bodi</option>
+        </select>
+        <button type="button" class="btn" id="btnResetCatalog" hidden>Reset Filter</button>
+      </div>
+
+      <div class="db-browser-grid" id="dbBrowserList">
+        <div class="empty-text">Memuat database &amp; foto kendaraan...</div>
+      </div>
+    </section>
+
+    <!-- RIWAYAT DETEKSI -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Riwayat Deteksi</span>
+        <div class="controls-bar">
+          <button type="button" class="btn" id="btnExportCsv" disabled>Ekspor CSV</button>
+          <button type="button" class="btn danger" id="btnClearHistory" disabled>Hapus</button>
         </div>
-        <div class="stats-strip">
-          <div class="metric-box">
-            <div class="metric-label">Total Deteksi</div>
-            <div class="metric-val" id="statTotal">0</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">Jarak Terdekat</div>
-            <div class="metric-val" id="statNearest">--</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">Peringatan Bahaya</div>
-            <div class="metric-val" id="statDanger">0</div>
-          </div>
+      </div>
+      <div class="stats-strip">
+        <div class="metric-box">
+          <div class="metric-label">Total Deteksi</div>
+          <div class="metric-val" id="statTotal">0</div>
         </div>
-        <div class="res-sub-label" id="statByCategory">Belum ada deteksi.</div>
-        <div class="history-wrap">
-          <table class="history-table">
-            <thead>
-              <tr><th>Waktu</th><th>Sumber</th><th>Kategori</th><th>Warna</th><th>Skor</th><th>Jarak</th><th>Zona</th></tr>
-            </thead>
-            <tbody id="historyBody">
-              <tr><td colspan="7" class="empty-text">Belum ada deteksi.</td></tr>
-            </tbody>
-          </table>
+        <div class="metric-box">
+          <div class="metric-label">Jarak Terdekat</div>
+          <div class="metric-val" id="statNearest">--</div>
         </div>
-      </section>
-    </div>
+        <div class="metric-box">
+          <div class="metric-label">Peringatan Bahaya</div>
+          <div class="metric-val" id="statDanger">0</div>
+        </div>
+      </div>
+      <div class="res-sub-label" id="statByCategory">Belum ada deteksi.</div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr><th>Waktu</th><th>Sumber</th><th>Kategori</th><th>Warna</th><th>Skor</th><th>Jarak</th><th>Zona</th></tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="7" class="empty-text">Belum ada deteksi.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
+
+  <!-- MODAL DETAIL FOTO & SPESIFIKASI KENDARAAN -->
+  <div class="modal-backdrop" id="vehicleModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="modalTitle">Detail Kendaraan</h2>
+          <div class="res-sub-label" id="modalSubtitle"></div>
+        </div>
+        <button type="button" class="btn" id="btnCloseModal" aria-label="Tutup detail">Tutup</button>
+      </div>
+      <div class="modal-photo-frame">
+        <img id="modalPhoto" alt="Foto kendaraan" />
+        <span class="modal-photo-caption" id="modalPhotoCaption"></span>
+      </div>
+      <div class="modal-specs" id="modalSpecs"></div>
+      <p class="modal-note" id="modalNote"></p>
+      <div class="modal-foot">
+        <span class="res-sub-label" id="modalId"></span>
+        <a id="modalLink" class="btn primary" target="_blank" rel="noopener noreferrer">Lihat Sumber Resmi</a>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

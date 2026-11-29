@@ -25,6 +25,7 @@
     VehicleDbCacheManager,
     escapeHtml,
     safeUrl,
+    safeAssetUrl,
     formatBytes,
     VehicleDetectorEngine,
     ProximityAlert,
@@ -33,6 +34,7 @@
 
   const cacheMgr = new VehicleDbCacheManager({
     onUpdate: () => {
+      lastDbRenderKey = "";
       updateCacheBanner();
       populateDbFilters();
       renderDbBrowser();
@@ -61,6 +63,8 @@
   let lastDbRenderKey = "";
   let lastDetRenderKey = "";
   let activeSampleKey = "car";
+  let selectedBrand = "";
+  let catalogViewMode = "grid"; // "grid" | "list"
 
   const $ = (id) => document.getElementById(id);
 
@@ -276,29 +280,135 @@
   }
 
   // -----------------------------------------------------------------------
-  // Render hasil, peringatan jarak, daftar DB (tanpa DOM thrashing) & riwayat
+  // Render hasil, foto kendaraan, peringatan jarak, katalog visual & modal
   // -----------------------------------------------------------------------
+  function fuelBadgeClass(fuel) {
+    const f = String(fuel || "").toLowerCase();
+    if (f.includes("listrik") || f.includes("bev")) return " fuel-ev";
+    if (f.includes("hybrid")) return " fuel-hybrid";
+    return "";
+  }
+
   function renderVehicleItemHtml(v, showNote) {
     const engineTxt = v.engine !== null && v.engine !== undefined ? v.engine + " " + (v.unit || "cc") : "-";
     const metaParts = [v.tipe, engineTxt, v.fuel, v.sim].filter(Boolean);
     const link = safeUrl(v.url);
+    const photo = safeAssetUrl(cacheMgr.getPhotoFor(v));
+    const thumbHtml = photo
+      ? `<img class="db-thumb" src="${escapeHtml(photo)}" alt="${escapeHtml(v.brand + " " + v.model)}" loading="lazy" />`
+      : "";
     const linkHtml = link
       ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Info</a>`
-      : `<span class="res-sub-label">—</span>`;
+      : "";
     const pkTag = showNote && v.photoKey ? `<span class="tag">${escapeHtml(v.photoKey)}</span>` : "";
     const noteHtml = showNote && v.physicalNote ? `<div class="db-note">${escapeHtml(v.physicalNote)}</div>` : "";
     return (
-      `<div class="db-item">` +
-        `<div>` +
-          `<strong>${escapeHtml(v.brand)} ${escapeHtml(v.model)}</strong>` +
-          (v.variant ? ` <span style="color:var(--muted);">(${escapeHtml(v.variant)})</span>` : "") +
-          pkTag +
-          `<div style="color:var(--muted);font-size:0.72rem;">${escapeHtml(metaParts.join(" • "))}</div>` +
-          noteHtml +
+      `<div class="db-item" data-vid="${escapeHtml(v.id)}" tabindex="0">` +
+        `<div class="db-item-left">` +
+          thumbHtml +
+          `<div class="db-item-body">` +
+            `<strong>${escapeHtml(v.brand)} ${escapeHtml(v.model)}</strong>` +
+            (v.variant ? ` <span style="color:var(--muted);">(${escapeHtml(v.variant)})</span>` : "") +
+            pkTag +
+            `<div style="color:var(--muted);font-size:0.72rem;">${escapeHtml(metaParts.join(" • "))}</div>` +
+            noteHtml +
+          `</div>` +
         `</div>` +
-        linkHtml +
+        `<div class="db-item-actions">${linkHtml}</div>` +
       `</div>`
     );
+  }
+
+  function renderVehicleCardHtml(v) {
+    const engineTxt = v.engine !== null && v.engine !== undefined ? v.engine + " " + (v.unit || "cc") : "-";
+    const photo = safeAssetUrl(cacheMgr.getPhotoFor(v));
+    const imgHtml = photo
+      ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(v.brand + " " + v.model)}" loading="lazy" />`
+      : "";
+    const pkBadge = v.photoKey ? `<span class="veh-badge pk">${escapeHtml(v.photoKey)}</span>` : "";
+    const fuelCls = fuelBadgeClass(v.fuel);
+    return (
+      `<article class="veh-card" data-vid="${escapeHtml(v.id)}" tabindex="0">` +
+        `<div class="veh-card-photo">` +
+          imgHtml +
+          `<div class="veh-card-badges">` +
+            `<span class="veh-badge">${escapeHtml(v.jenis)}</span>` +
+            pkBadge +
+          `</div>` +
+        `</div>` +
+        `<div class="veh-card-body">` +
+          `<div class="veh-card-brand">${escapeHtml(v.brand)}</div>` +
+          `<div class="veh-card-title">${escapeHtml(v.model)}</div>` +
+          (v.variant ? `<div class="veh-card-variant">${escapeHtml(v.variant)}</div>` : "") +
+          `<div class="veh-card-specs">` +
+            `<span class="spec-pill">${escapeHtml(engineTxt)}</span>` +
+            (v.fuel ? `<span class="spec-pill${fuelCls}">${escapeHtml(v.fuel)}</span>` : "") +
+            (v.sim ? `<span class="spec-pill">${escapeHtml(v.sim)}</span>` : "") +
+          `</div>` +
+          (v.physicalNote ? `<div class="veh-card-note">${escapeHtml(v.physicalNote)}</div>` : "") +
+        `</div>` +
+      `</article>`
+    );
+  }
+
+  function openVehicleModal(vid) {
+    if (!cacheMgr.data || !vid) return;
+    const v = cacheMgr.data.vehicles.find((x) => x.id === vid);
+    if (!v) return;
+    const modal = $("vehicleModal");
+    if (!modal) return;
+
+    const photo = safeAssetUrl(cacheMgr.getPhotoFor(v));
+    const labels = cacheMgr.data.photoLabels || {};
+    $("modalTitle").textContent = v.brand + " " + v.model;
+    $("modalSubtitle").textContent = [v.variant, v.tipe].filter(Boolean).join(" • ");
+
+    const imgEl = $("modalPhoto");
+    if (imgEl) {
+      imgEl.src = photo || "";
+      imgEl.alt = v.brand + " " + v.model;
+    }
+    $("modalPhotoCaption").textContent = (v.photoKey ? v.photoKey + " — " : "") + (labels[v.photoKey] || v.jenis);
+
+    const engineTxt = v.engine !== null && v.engine !== undefined ? v.engine + " " + (v.unit || "cc") : "-";
+    const specs = [
+      ["Jenis UU 22/2009", v.jenis || "-"],
+      ["Klasifikasi NJKB", v.njkb || "-"],
+      ["Segmen", v.tipe || "-"],
+      ["Mesin / Tenaga", engineTxt],
+      ["Bahan Bakar", v.fuel || "-"],
+      ["Transmisi", v.trans || "-"],
+      ["Kapasitas", v.seats ? v.seats + " Kursi" : "-"],
+      ["Konfigurasi Roda", v.roda || "-"],
+      ["Golongan SIM", v.sim || "-"]
+    ];
+    $("modalSpecs").innerHTML = specs
+      .map(
+        ([lbl, val]) =>
+          `<div class="modal-spec-box"><div class="modal-spec-label">${escapeHtml(lbl)}</div><div class="modal-spec-val">${escapeHtml(val)}</div></div>`
+      )
+      .join("");
+
+    $("modalNote").textContent = v.physicalNote || "Tidak ada catatan ciri fisik tambahan.";
+    $("modalId").textContent = "ID Database: " + v.id;
+
+    const linkEl = $("modalLink");
+    const link = safeUrl(v.url);
+    if (linkEl) {
+      if (link) {
+        linkEl.href = link;
+        linkEl.hidden = false;
+      } else {
+        linkEl.hidden = true;
+      }
+    }
+
+    modal.hidden = false;
+  }
+
+  function closeVehicleModal() {
+    const modal = $("vehicleModal");
+    if (modal) modal.hidden = true;
   }
 
   function updateProximityBanner(alertRes) {
@@ -321,6 +431,9 @@
     const chip = $("resColorChip");
     const mainLbl = $("resMainLabel");
     const subLbl = $("resSubLabel");
+    const photoWrap = $("resVehiclePhotoWrap");
+    const photoImg = $("resVehiclePhoto");
+    const photoTag = $("resPhotoTag");
     const listEl = $("detList");
     const dbList = $("dbMatchList");
     const dbMeta = $("dbMatchMeta");
@@ -353,6 +466,18 @@
       if (subLbl) {
         subLbl.textContent =
           "Skor: " + p.confidence + "% | Jarak: ~" + p.distanceM + " m | Rasio: " + dbRes.aspect + " | " + segText;
+      }
+
+      const refPhoto = safeAssetUrl(dbRes.photo);
+      if (photoWrap && photoImg) {
+        if (refPhoto) {
+          if (photoImg.getAttribute("src") !== refPhoto) photoImg.src = refPhoto;
+          photoImg.alt = "Referensi " + (dbRes.photoKey || p.category);
+          if (photoTag) photoTag.textContent = dbRes.photoKey || p.category;
+          photoWrap.hidden = false;
+        } else {
+          photoWrap.hidden = true;
+        }
       }
 
       if (dbMeta) {
@@ -395,6 +520,7 @@
         resBox.classList.remove("detected");
         resBox.classList.add("empty");
       }
+      if (photoWrap) photoWrap.hidden = true;
       if (chip) chip.style.background = "#1e293b";
       if (mainLbl) mainLbl.textContent = "TIDAK ADA KENDARAAN";
       if (subLbl) {
@@ -430,8 +556,71 @@
   }
 
   // -----------------------------------------------------------------------
-  // Browser database kendaraan
+  // Browser database visual (kategori berfoto, chip merek, grid kartu foto)
   // -----------------------------------------------------------------------
+  function renderCategoryStrip() {
+    const strip = $("dbCategoryStrip");
+    const d = cacheMgr.data;
+    if (!strip || !d) return;
+
+    const currentJenis = $("dbJenisSelect") ? $("dbJenisSelect").value : "";
+    const meta = d.categoryMeta && d.categoryMeta.length > 0
+      ? d.categoryMeta
+      : [
+          { key: "ALL", label: "Semua Jenis", sub: "Seluruh Kategori", photoKey: "MPV" },
+          ...Object.keys(d.indexes.byJenis || {}).map((j) => ({
+            key: j,
+            label: j,
+            sub: (d.indexes.byJenis[j] || []).length + " model",
+            photoKey: (d.vehicles.find((v) => v.jenis === j) || {}).photoKey || "MPV"
+          }))
+        ];
+
+    strip.innerHTML = meta
+      .map((c) => {
+        const isAll = c.key === "ALL";
+        const count = isAll ? d.vehicles.length : (d.indexes.byJenis[c.key] || []).length;
+        const active = (isAll && !currentJenis) || (!isAll && currentJenis === c.key);
+        const photo = safeAssetUrl(c.photo || cacheMgr.getPhotoFor(c.photoKey));
+        return (
+          `<button type="button" class="cat-card${active ? " active" : ""}" data-cat="${escapeHtml(isAll ? "" : c.key)}">` +
+            `<div class="cat-card-img-wrap">` +
+              (photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(c.label)}" loading="lazy" />` : "") +
+              `<span class="cat-count">${escapeHtml(count)}</span>` +
+            `</div>` +
+            `<div class="cat-card-meta">` +
+              `<div class="cat-card-title">${escapeHtml(c.label)}</div>` +
+              `<div class="cat-card-sub">${escapeHtml(c.sub || "")}</div>` +
+            `</div>` +
+          `</button>`
+        );
+      })
+      .join("");
+  }
+
+  function renderBrandStrip() {
+    const bar = $("dbBrandStrip");
+    const d = cacheMgr.data;
+    if (!bar || !d) return;
+
+    const jenis = $("dbJenisSelect") ? $("dbJenisSelect").value : "";
+    const scoped = jenis ? d.vehicles.filter((v) => v.jenis === jenis) : d.vehicles;
+    const counts = {};
+    for (const v of scoped) counts[v.brand] = (counts[v.brand] || 0) + 1;
+
+    if (selectedBrand && !counts[selectedBrand]) selectedBrand = "";
+    const brands = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+
+    bar.innerHTML =
+      `<button type="button" class="brand-chip${selectedBrand === "" ? " active" : ""}" data-brand="">Semua Merek <span>${scoped.length}</span></button>` +
+      brands
+        .map(
+          (b) =>
+            `<button type="button" class="brand-chip${selectedBrand === b ? " active" : ""}" data-brand="${escapeHtml(b)}">${escapeHtml(b)} <span>${counts[b]}</span></button>`
+        )
+        .join("");
+  }
+
   function populateDbFilters() {
     const jenisSel = $("dbJenisSelect");
     const pkSel = $("dbPhotoKeySelect");
@@ -458,11 +647,15 @@
         })
         .join("");
     if (pkList.includes(prevPk)) pkSel.value = prevPk;
+
+    renderCategoryStrip();
+    renderBrandStrip();
   }
 
   function renderDbBrowser() {
     const listEl = $("dbBrowserList");
     const metaEl = $("dbBrowserMeta");
+    const resetBtn = $("btnResetCatalog");
     if (!listEl) return;
     if (!cacheMgr.data) {
       listEl.innerHTML = '<div class="empty-text">Database belum dimuat.</div>';
@@ -473,16 +666,23 @@
     const query = $("dbSearchInput") ? $("dbSearchInput").value : "";
     const jenis = $("dbJenisSelect") ? $("dbJenisSelect").value : "";
     const photoKey = $("dbPhotoKeySelect") ? $("dbPhotoKeySelect").value : "";
-    const results = cacheMgr.searchVehicles(query, { jenis, photoKey });
+    const results = cacheMgr.searchVehicles(query, { jenis, photoKey, brand: selectedBrand });
+
+    if (resetBtn) resetBtn.hidden = !(query || jenis || photoKey || selectedBrand);
 
     if (metaEl) {
       metaEl.textContent = results.length + " dari " + cacheMgr.data.vehicles.length + " tipe";
     }
+    listEl.classList.toggle("list-mode", catalogViewMode === "list");
+
     if (results.length === 0) {
       listEl.innerHTML = '<div class="empty-text">Tidak ada model yang cocok dengan filter pencarian.</div>';
       return;
     }
-    listEl.innerHTML = results.map((v) => renderVehicleItemHtml(v, true)).join("");
+    listEl.innerHTML =
+      catalogViewMode === "grid"
+        ? results.map((v) => renderVehicleCardHtml(v)).join("")
+        : results.map((v) => renderVehicleItemHtml(v, true)).join("");
   }
 
   // -----------------------------------------------------------------------
@@ -1000,10 +1200,84 @@
       e.target.value = "";
     });
 
-    // Browser database
+    // Browser database visual (kategori foto, chip merek, grid/daftar, & modal detail)
     $("dbSearchInput").addEventListener("input", renderDbBrowser);
-    $("dbJenisSelect").addEventListener("change", renderDbBrowser);
+    $("dbJenisSelect").addEventListener("change", () => {
+      renderCategoryStrip();
+      renderBrandStrip();
+      renderDbBrowser();
+    });
     $("dbPhotoKeySelect").addEventListener("change", renderDbBrowser);
+
+    $("dbCategoryStrip").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      $("dbJenisSelect").value = btn.dataset.cat || "";
+      renderCategoryStrip();
+      renderBrandStrip();
+      renderDbBrowser();
+    });
+
+    $("dbBrandStrip").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-brand]");
+      if (!btn) return;
+      selectedBrand = btn.dataset.brand || "";
+      renderBrandStrip();
+      renderDbBrowser();
+    });
+
+    $("btnViewGrid").addEventListener("click", () => {
+      catalogViewMode = "grid";
+      $("btnViewGrid").classList.add("active");
+      $("btnViewList").classList.remove("active");
+      renderDbBrowser();
+    });
+
+    $("btnViewList").addEventListener("click", () => {
+      catalogViewMode = "list";
+      $("btnViewList").classList.add("active");
+      $("btnViewGrid").classList.remove("active");
+      renderDbBrowser();
+    });
+
+    $("btnResetCatalog").addEventListener("click", () => {
+      $("dbSearchInput").value = "";
+      $("dbJenisSelect").value = "";
+      $("dbPhotoKeySelect").value = "";
+      selectedBrand = "";
+      renderCategoryStrip();
+      renderBrandStrip();
+      renderDbBrowser();
+    });
+
+    function handleVehicleCardActivate(e) {
+      if (e.target.closest("a")) return;
+      const card = e.target.closest("[data-vid]");
+      if (card) openVehicleModal(card.dataset.vid);
+    }
+
+    $("dbMatchList").addEventListener("click", handleVehicleCardActivate);
+    $("dbBrowserList").addEventListener("click", handleVehicleCardActivate);
+    $("dbMatchList").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const card = e.target.closest("[data-vid]");
+        if (card) { e.preventDefault(); openVehicleModal(card.dataset.vid); }
+      }
+    });
+    $("dbBrowserList").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const card = e.target.closest("[data-vid]");
+        if (card) { e.preventDefault(); openVehicleModal(card.dataset.vid); }
+      }
+    });
+
+    $("btnCloseModal").addEventListener("click", closeVehicleModal);
+    $("vehicleModal").addEventListener("click", (e) => {
+      if (e.target === $("vehicleModal")) closeVehicleModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeVehicleModal();
+    });
 
     // Riwayat deteksi
     $("btnExportCsv").addEventListener("click", () => {
