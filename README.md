@@ -4,94 +4,126 @@
 
 ## English
 
-RearMsg detects vehicles directly in your browser from photos, videos, and live camera feeds. It draws detection boxes on a canvas, displays the dominant color and estimated distance, and suggests possible model matches from a local cache of Indonesian vehicles.
+RearMsg detects vehicles directly in your browser from photos, videos, and live camera feeds. It renders detection boxes on a canvas, triggers three-zone proximity alerts (**AMAN**, **WASPADA**, **BAHAYA**), estimates dominant color and distance, and matches candidates against an Indonesian vehicle database cache.
 
 ### Features
 
 | Feature | What it does |
 | --- | --- |
 | Sample images | Try a white MPV, front and rear views of a motorcycle, or an empty room. |
-| Photos and videos | Select a file from your device. Pause or resume video playback as needed. |
-| Live camera | Detect vehicles in real time. On supported devices, switch between the front and rear cameras or take a photo with your phone. |
-| Vehicle detection | COCO-SSD via TensorFlow.js detects cars, motorcycles, buses, and trucks. RearMsg falls back to local computer vision heuristics if the model fails to load. |
-| Detection results | See bounding boxes, vehicle categories, confidence scores, dominant colors, approximate distances, and detections for the current frame. If no detection meets the confidence threshold, the app displays **Tidak ada kendaraan** (No vehicle detected). |
-| Detection settings | Set the confidence threshold from 30% to 90% and the field-of-view calibration factor from 0.50× to 2.00×. |
-| Indonesian vehicle cache | The bundled JSON lists 82 vehicle types, 28 segments, and 17 brands. Import or export the cache as JSON, or restore the bundled data. |
+| Photos and videos | Select an image or video from your device. Pause and resume playback cleanly while keeping frame inspection responsive. |
+| Live camera | Detect vehicles in real time with a decoupled smooth canvas render loop and throttled AI inference. Switch between front and rear cameras or capture a snapshot on mobile. |
+| Vehicle detection | COCO-SSD via TensorFlow.js detects cars, motorcycles, buses, and trucks (loaded asynchronously so the UI stays instant). Automatically falls back to multi-gate local computer vision heuristics when offline. |
+| Proximity alerts (RearMsg) | Configurable **BAHAYA** (danger) and **WASPADA** (warning) distance thresholds with hysteresis to prevent flickering, visual canvas badges, plus optional Web Audio beep and mobile vibration cues. |
+| Detection results & snapshot | Displays bounding boxes with edge-clamped labels, vehicle categories, confidence scores, dominant color, EMA-smoothed distance, candidate models, and a one-click **Simpan Snapshot PNG** export. |
+| Indonesian vehicle cache & browser | Fetches `vehicle-db-cache.json` (82 vehicle types, 28 segments, 17 brands) with stale-while-revalidate IndexedDB/`localStorage` caching, XSS-safe rendering, searchable database browser, and JSON import/export. |
+| Detection history | Logs detections with session stats (total, nearest distance, danger count, category summary) and exports injection-safe UTF-8 CSV reports. |
 
 ### Run locally
 
 From the folder containing `index.html`, start a local server with Python 3.
 
 ```bash
-python -m http.server 8000
+python3 -m http.server 8000
 ```
 
 1. Open `http://localhost:8000` in your browser.
 2. Choose **Gambar Contoh** (Sample Images), **Unggah Foto/Video** (Upload Photo/Video), or **Kamera Live** (Live Camera).
 3. To use the camera, select **Start Kamera Live** and grant camera access. Use `localhost` or HTTPS for live camera access.
-4. See detections on the canvas and candidate models in **Hasil & Perbandingan Database** (Results and Database Matches).
+4. Adjust confidence, FOV calibration, and proximity alert thresholds on the right panel, or browse the full database and detection history below.
+
+### Run tests
+
+Requires Node.js 18+ (no external packages needed):
+
+```bash
+node --test tests/unit.test.js
+```
 
 ### Technology and storage
 
-- HTML, CSS, JavaScript, and Canvas API power the interface and detection overlays.
-- TensorFlow.js and COCO-SSD handle object detection. Loading the model from the CDN requires an internet connection. The local computer vision fallback runs if the model fails to load.
-- IndexedDB and `localStorage` store the vehicle cache. The default data is embedded in `index.html`, and the separate JSON file can be imported through the interface.
-- Selected media and live camera frames are processed in the browser.
+- Modular HTML, CSS, JavaScript, and Canvas API (`css/style.css`, `js/db-cache.js`, `js/detector.js`, `js/features.js`, `js/app.js`).
+- TensorFlow.js and COCO-SSD load dynamically in the background; local computer vision runs immediately if offline or while loading.
+- IndexedDB and `localStorage` cache `vehicle-db-cache.json` and refresh automatically when a newer `cacheVersion` or `generatedAt` is published on the server.
+- All media, snapshots, and CSV exports are processed entirely in the browser.
 
 ### Project files
 
 | File | Contents |
 | --- | --- |
-| `index.html` | Interface, detection engine, matching logic, and bundled cache. |
-| `vehicle-db-cache.json` | A copy of the vehicle cache that can be imported through the interface. |
+| `index.html` | Lightweight app shell and semantic layout. |
+| `css/style.css` | Theme, responsive layout, proximity banner, DB browser, and history styles. |
+| `js/db-cache.js` | Fetch + IndexedDB/`localStorage` stale-while-revalidate cache, data normalization, XSS sanitization, subtype matching, and search. |
+| `js/detector.js` | Hybrid COCO-SSD + local CV detector, EMA distance smoothing, and dominant color sampling. |
+| `js/features.js` | RearMsg proximity alert zones with hysteresis/cues and detection history with CSV export. |
+| `js/app.js` | UI controller, smooth decoupled video/camera canvas loop, snapshot export, and event handlers. |
+| `vehicle-db-cache.json` | Indonesian vehicle database cache (82 models, 28 segments, 17 brands). |
+| `assets/samples/` | Extracted sample JPEG images (`car.jpg`, `motor-front.jpg`, `motor-rear.jpg`). |
+| `tests/unit.test.js` | Unit tests covering cache, sanitization, detector, proximity alerts, and history/CSV. |
 
 ### Interpreting results
 
-The app suggests brands and models based on vehicle category and estimated segment, using cues such as the proportions of the bounding box. A segment can return several candidate models. Distance is estimated from the vehicle’s size in the frame and the calibration factor. Camera angle, lighting, resolution, and vehicle position can affect results.
+The app suggests brands and models using vehicle category and `detectorMap.subtypes` aspect-ratio ranges; when viewing a vehicle head-on or from directly behind, certainty is marked as low and broader candidates are shown. Distance is estimated from the vehicle's height in the frame and the calibration factor. Camera angle, lighting, resolution, and vehicle position can affect results.
 
 ## Bahasa Indonesia
 
-RearMsg adalah aplikasi web untuk mendeteksi kendaraan dari foto, video, dan kamera live langsung di browser. Aplikasi menandai kendaraan pada canvas, menampilkan warna dominan dan perkiraan jarak, lalu mencocokkan kategori dan bentuk kendaraan dengan kandidat model dari cache kendaraan Indonesia.
+RearMsg adalah aplikasi web untuk mendeteksi kendaraan dari foto, video, dan kamera live langsung di browser. Aplikasi menandai kendaraan pada canvas, memberi peringatan jarak 3 zona (**AMAN**, **WASPADA**, **BAHAYA**), menampilkan warna dominan dan perkiraan jarak, serta mencocokkan kandidat model dari cache database kendaraan Indonesia.
 
 ### Fitur
 
 | Fitur | Cara kerja |
 | --- | --- |
-| Gambar contoh | Coba contoh mobil MPV, motor tampak depan atau belakang, dan ruangan kosong. |
-| Foto dan video | Pilih berkas dari perangkat. Video dapat dijeda dan diputar kembali. |
-| Kamera live | Deteksi kendaraan dari kamera secara langsung. Pada perangkat yang mendukung, pengguna dapat beralih antara kamera depan dan belakang, atau mengambil foto lewat kamera HP. |
-| Deteksi kendaraan | COCO-SSD melalui TensorFlow.js mendukung kelas mobil, motor, bus, dan truk. Jika model gagal dimuat, aplikasi menggunakan computer vision lokal berbasis heuristik. |
-| Hasil deteksi | Canvas menampilkan kotak deteksi. Panel hasil menampilkan kategori, skor kepercayaan, warna dominan, perkiraan jarak, dan daftar kendaraan pada frame. Jika tak ada deteksi yang memenuhi ambang, statusnya **Tidak ada kendaraan**. |
-| Pengaturan | Sesuaikan ambang kepercayaan antara 30% dan 90% dan faktor kalibrasi jarak (FOV) antara 0,50× dan 2,00×. |
-| Cache kendaraan Indonesia | Cache bawaan berisi 82 tipe kendaraan, 28 segmen fisik, dan 17 merek menurut metadata JSON. Kelola data lewat **Impor JSON**, **Unduh Cache JSON**, atau **Segarkan Cache** untuk memuat ulang data bawaan. |
+| Gambar contoh | Coba contoh mobil MPV putih, motor tampak depan atau belakang, dan ruangan kosong. |
+| Foto dan video | Pilih berkas dari perangkat. Video dapat dijeda dan diputar kembali dengan halus tanpa memaksa play ulang. |
+| Kamera live | Deteksi kendaraan secara real-time dengan render canvas terpisah dari inferensi AI agar tetap halus di HP. Mendukung pindah kamera depan/belakang dan foto kamera HP. |
+| Deteksi kendaraan | COCO-SSD melalui TensorFlow.js mendukung kelas mobil, motor, bus, dan truk (dimuat di latar belakang agar antarmuka langsung siap). Otomatis beralih ke computer vision lokal saat offline. |
+| Peringatan jarak (RearMsg) | Ambang batas **BAHAYA** dan **WASPADA** yang bisa diatur dengan histeresis anti-kedip, lencana peringatan di canvas, serta opsi bunyi (Web Audio) dan getar HP. |
+| Hasil deteksi & snapshot | Menampilkan kotak deteksi dengan label aman di tepi canvas, kategori, skor kepercayaan, warna dominan, jarak ter-halus (EMA), kandidat model, serta tombol **Simpan Snapshot PNG**. |
+| Cache & browser database Indonesia | Memuat `vehicle-db-cache.json` (82 tipe kendaraan, 28 segmen fisik, 17 merek) dengan cache IndexedDB/`localStorage` (*stale-while-revalidate*), sanitasi XSS, pencarian & filter database, serta impor/ekspor JSON. |
+| Riwayat deteksi | Mencatat riwayat deteksi beserta statistik sesi (total, jarak terdekat, jumlah bahaya, ringkasan kategori) dan ekspor laporan CSV UTF-8 aman. |
 
 ### Menjalankan secara lokal
 
 Dari folder yang berisi `index.html`, jalankan server lokal sederhana dengan Python 3.
 
 ```bash
-python -m http.server 8000
+python3 -m http.server 8000
 ```
 
 1. Buka `http://localhost:8000` di browser.
 2. Pilih **Gambar Contoh**, **Unggah Foto/Video**, atau **Kamera Live**.
 3. Untuk kamera live, tekan **Start Kamera Live** dan beri izin kamera. Gunakan `localhost` atau HTTPS agar browser dapat mengakses kamera.
-4. Lihat hasil pada canvas dan daftar kandidat model di panel **Hasil & Perbandingan Database**.
+4. Atur ambang kepercayaan, kalibrasi jarak (FOV), dan batas peringatan jarak di panel kanan, atau jelajahi seluruh database dan riwayat deteksi di bagian bawah.
+
+### Menjalankan pengujian
+
+Memerlukan Node.js 18+ (tanpa dependensi tambahan):
+
+```bash
+node --test tests/unit.test.js
+```
 
 ### Teknologi dan penyimpanan
 
-- HTML, CSS, JavaScript, dan Canvas API untuk antarmuka serta visualisasi deteksi.
-- TensorFlow.js dan COCO-SSD untuk deteksi objek. Pemuatan model dari CDN memerlukan koneksi internet. Aplikasi beralih ke deteksi visual lokal jika model tidak berhasil dimuat.
-- IndexedDB dan `localStorage` untuk menyimpan cache kendaraan di browser. Data bawaan tertanam di `index.html`. Berkas JSON terpisah tersedia untuk diimpor.
-- Media yang dipilih dan frame dari kamera dianalisis di browser.
+- Arsitektur modular HTML, CSS, JavaScript, dan Canvas API (`css/style.css`, `js/db-cache.js`, `js/detector.js`, `js/features.js`, `js/app.js`).
+- TensorFlow.js dan COCO-SSD dimuat secara dinamis di latar belakang; deteksi visual lokal langsung berjalan jika offline atau saat model masih dimuat.
+- IndexedDB dan `localStorage` menyimpan cache `vehicle-db-cache.json` dan otomatis menyegarkan bila ada versi (`cacheVersion` / `generatedAt`) yang lebih baru di server.
+- Seluruh analisis media, snapshot, dan ekspor CSV diproses langsung di browser.
 
 ### Struktur berkas
 
 | Berkas | Isi |
 | --- | --- |
-| `index.html` | Antarmuka, mesin deteksi, logika pencocokan, dan cache bawaan. |
-| `vehicle-db-cache.json` | Salinan cache yang dapat diimpor melalui antarmuka. |
+| `index.html` | Kerangka antarmuka ringan dan struktur semantik. |
+| `css/style.css` | Gaya tema, tata letak responsif, banner jarak, browser DB, dan riwayat. |
+| `js/db-cache.js` | Cache fetch + IndexedDB/`localStorage`, normalisasi data, sanitasi XSS, pencocokan sub-tipe, dan pencarian. |
+| `js/detector.js` | Mesin deteksi hibrida COCO-SSD + CV lokal, smoothing jarak EMA, dan sampling warna dominan. |
+| `js/features.js` | Peringatan jarak RearMsg (zona, histeresis, bunyi/getar) dan riwayat deteksi + ekspor CSV. |
+| `js/app.js` | Kontroler UI, loop render/deteksi video & kamera terpisah, snapshot PNG, dan event handler. |
+| `vehicle-db-cache.json` | Cache database kendaraan Indonesia (82 model, 28 segmen, 17 merek). |
+| `assets/samples/` | Gambar contoh JPEG terpisah (`car.jpg`, `motor-front.jpg`, `motor-rear.jpg`). |
+| `tests/unit.test.js` | Pengujian unit untuk cache, sanitasi, detektor, peringatan jarak, dan riwayat/CSV. |
 
 ### Membaca hasil
 
-Kandidat merek dan model ditentukan dari kategori deteksi dan perkiraan segmen, antara lain dari proporsi kotak deteksi. Beberapa model dapat muncul untuk segmen yang sama. Jarak diperkirakan dari ukuran kendaraan pada frame dan faktor kalibrasi. Hasil dapat berubah karena sudut kamera, pencahayaan, resolusi, dan posisi kendaraan.
+Kandidat merek dan model ditentukan dari kategori deteksi serta rentang rasio aspek `detectorMap.subtypes`; jika kendaraan tampak lurus dari depan atau belakang, tingkat kepastian ditandai rendah dan kandidat yang lebih luas ditampilkan. Jarak diperkirakan dari ukuran kendaraan pada frame dan faktor kalibrasi. Hasil dapat berubah karena sudut kamera, pencahayaan, resolusi, dan posisi kendaraan.
